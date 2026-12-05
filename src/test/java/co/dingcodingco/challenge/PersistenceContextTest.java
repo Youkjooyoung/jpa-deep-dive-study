@@ -43,4 +43,28 @@ class PersistenceContextTest {
                 .hasSize(1)
                 .allMatch(sql -> sql.toLowerCase().startsWith("select"));
     }
+
+    @Test
+    void findTwiceWithSameIdReturnsSameInstance() {
+        // (준비) 관측 도구
+        JpaObservation observation = new JpaObservation(entityManagerFactory);
+
+        // (fixture) Todo 하나를 DB에 넣고 영속성 컨텍스트를 비운다
+        Todo todo = new Todo("동일성 실험");
+        entityManager.persist(todo);
+        entityManager.flush();
+        entityManager.clear();
+        Long id = todo.getId();
+
+        // (reset) fixture에서 나간 SQL 기록을 지운다
+        observation.reset();
+
+        // (동작) 같은 id로 두 번 조회한다
+        Todo first = entityManager.find(Todo.class, id);
+        Todo second = entityManager.find(Todo.class, id);
+
+        // (검증) 두 조회 결과가 같은 인스턴스이고 SELECT는 한번만 나갔는지 확인
+        assertThat(second).isSameAs(first);
+        assertThat(observation.preparedStatementCount()).isEqualTo(1);
+    }
 }
