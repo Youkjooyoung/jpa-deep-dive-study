@@ -67,4 +67,29 @@ class PersistenceContextTest {
         assertThat(second).isSameAs(first);
         assertThat(observation.preparedStatementCount()).isEqualTo(1);
     }
+
+    @Test
+    void findAfterClearReturnsDifferentInstance() {
+        // (준비) 관측 도구
+        JpaObservation observation = new JpaObservation(entityManagerFactory);
+
+        // (fixture) Todo 하나를 DB에 넣고 영속성 컨텍스트를 비운다
+        Todo todo = new Todo("동일성 실험 -clear 이후");
+        entityManager.persist(todo);
+        entityManager.flush();
+        entityManager.clear();
+        Long id = todo.getId();
+
+        // (reset) fixture에서 나간 SQL 기록을 지운다
+        observation.reset();
+
+        // (동작) 조회 하고 영속성 컨텍스트를 지우고 다시 조회함
+        Todo first = entityManager.find(Todo.class, id);
+        entityManager.clear();
+        Todo second = entityManager.find(Todo.class, id);
+
+        // (검증) 두 조회 결과가 다른 인스턴스이고 SELECT는 두 번 나갔는지 확인
+        assertThat(second).isNotSameAs(first);
+        assertThat(observation.preparedStatementCount()).isEqualTo(2);
+    }
 }
