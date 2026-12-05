@@ -41,9 +41,23 @@ select t1_0.id, t1_0.title from todo t1_0 where t1_0.id=?
 
 ### 2. 같은 식별자의 엔티티 동일성은 어떤 범위에서 보장되며 어떻게 확인했나요?
 
-- 최초 판단:
-- 연결한 코드·테스트·로그:
-- 검증 후 답변:
+- 최초 판단:객체의 메모리 주소가 같은것이라고 생각함. ==> `==` , 같은 id로 조회하면 같은 결과가 나올것이라고 판단함.
+- 연결한 코드·테스트·로그:`PersistenceContextTest.java`
+                        메서드 : `findTwiceWithSameIdReturnsSameInstance` ==> 동일성 실험
+                        메서드 : `findAfterClearReturnsDifferentInstance` ==> Clear 전후 비교
+                        로그 :  (동일성)
+                                select t1_0.id,t1_0.title from todo t1_0 where t1_0.id=?
+
+                                (clear 전후)
+                                select t1_0.id,t1_0.title from todo t1_0 where t1_0.id=?
+- 검증 후 답변: `findTwiceWithSameIdReturnsSameInstance`의 메서드의 동일성 실험에서는 같은객체였음. SQL은 1번 , 두번째 조회는 DB에 가지 않고 캐시의 객체를 그대로 돌려줌
+                `findAfterClearReturnsDifferentInstance`의 메서드의 동일성 실험 clear 전후 비교에서는 다른객체였음. SQL은 2번, clear()이후 DB에서 다시 읽어와 새 객체를 생성
+                ==> 동일성 판별 : isSameAs(), isNotSameAs()
+                SELECT 횟수 : preparestatementCount() 의 isEqualTo(1) / isEqualTo(2)
+
+                ** 최초의 판단과 다르게 같은 id라고 해서 항상 같은 객체가 나오지않았다. 
+                동일성은 같은 "영속성 컨텍스트" 안에서 보장된다.
+                다만 다른 트랜잭션과 공유되지 않는다는 것은 이번 실험으로 직접 확인하지 못했다
 
 ### 3. 변경 감지는 어떤 시점에 어떤 정보를 비교해 UPDATE를 만들나요?
 
