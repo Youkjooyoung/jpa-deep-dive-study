@@ -17,7 +17,7 @@ class PersistenceContextTest {
     private EntityManagerFactory entityManagerFactory;
 
     @Test
-    void findTwiceWithSameIdExecutesSelectOnce() {
+    void findTwiceWithSameIdExecutesSelectOnce() { // void 같은_id로_두번_조회하면_SELECT는_한번만_나간다()
         // (준비) 관측 도구
         JpaObservation observation = new JpaObservation(entityManagerFactory);
 
@@ -45,12 +45,12 @@ class PersistenceContextTest {
     }
 
     @Test
-    void findTwiceWithSameIdReturnsSameInstance() {
+    void findTwiceWithSameIdReturnsSameInstance() { // void 같은_id로_두번_조회하면_같은_인스턴스다()
         // (준비) 관측 도구
         JpaObservation observation = new JpaObservation(entityManagerFactory);
 
         // (fixture) Todo 하나를 DB에 넣고 영속성 컨텍스트를 비운다
-        Todo todo = new Todo("동일성 실험");
+        Todo todo = new Todo("1.동일성 실험");
         entityManager.persist(todo);
         entityManager.flush();
         entityManager.clear();
@@ -69,12 +69,12 @@ class PersistenceContextTest {
     }
 
     @Test
-    void findAfterClearReturnsDifferentInstance() {
+    void findAfterClearReturnsDifferentInstance() { // void clear_후_다시_조회하면_다른_인스턴스다()
         // (준비) 관측 도구
         JpaObservation observation = new JpaObservation(entityManagerFactory);
 
         // (fixture) Todo 하나를 DB에 넣고 영속성 컨텍스트를 비운다
-        Todo todo = new Todo("동일성 실험 -clear 이후");
+        Todo todo = new Todo("2.동일성 실험 -clear 이후");
         entityManager.persist(todo);
         entityManager.flush();
         entityManager.clear();
@@ -91,5 +91,34 @@ class PersistenceContextTest {
         // (검증) 두 조회 결과가 다른 인스턴스이고 SELECT는 두 번 나갔는지 확인
         assertThat(second).isNotSameAs(first);
         assertThat(observation.preparedStatementCount()).isEqualTo(2);
+    }
+
+    @Test
+    void changeTitleExecutesUpdateOnFlush() {
+        // (준비) 관측 도구
+        JpaObservation observation = new JpaObservation(entityManagerFactory);
+
+        // (fixture) Todo 하나를 DB에 넣고 영속성 컨텍스트를 비운다
+        Todo todo = new Todo("3.변경 감지 실험");
+        entityManager.persist(todo);
+        entityManager.flush();
+        entityManager.clear();
+        Long id = todo.getId();
+
+        Todo found = entityManager.find(Todo.class, id); // find로 했다가 메서드와 변수랑 헷갈려서
+                                                         // found로 변경함
+
+        // (reset) fixture에서 나간 SQL 기록을 지운다
+        observation.reset();
+
+        // 제목만 변경
+        found.changeTitle("3.변경 감지 실험 - UPDATE");
+
+        // 값을 바꾼 직후 SQL 나가지않음
+        assertThat(observation.preparedStatementCount()).isEqualTo(0);
+        entityManager.flush();
+
+        // flush 후 UPDATE 나갔는지 확인
+        assertThat(observation.statements()).anyMatch(sql -> sql.toLowerCase().startsWith("update todo"));
     }
 }
