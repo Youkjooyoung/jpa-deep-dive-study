@@ -9,7 +9,7 @@
 
 - 테스트: `PersistenceContextTest.findTwiceWithSameIdExecutesSelectOnce`
 - 실행: IDE 테스트 러너로 실행. 제출 전 `mvn clean test`로 전체 확인.
-- 순서: `persist` → `flush` → `clear` → `observation.reset()` → 같은 id로 `find` 2회
+- 순서: `persist` -> `flush`-> `clear` -> `observation.reset()` -> 같은 id로 `find` 2회
 - 예상 SQL: 첫 번째 `find`에서 SELECT 1번, 두 번째 `find`에서는 SQL 없음
 - 실제 SQL: 예상과 같음. 첫 번째 `find`에서만 발생했고 `preparedStatementCount()`는 1.
 
