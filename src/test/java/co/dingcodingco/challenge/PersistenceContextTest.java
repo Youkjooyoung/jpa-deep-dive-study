@@ -121,4 +121,28 @@ class PersistenceContextTest {
         // flush 후 UPDATE 나갔는지 확인
         assertThat(observation.statements()).anyMatch(sql -> sql.toLowerCase().startsWith("update todo"));
     }
+
+    @Test
+    void persistDelaysInsertUntilFlush() {
+
+        // 관측도구준비
+        JpaObservation observation = new JpaObservation(entityManagerFactory);
+
+        // 시작전에 기록 비우기
+        observation.reset();
+
+        // Todo 2개 persist
+        entityManager.persist(new Todo("4. 쓰기 지연_1"));
+        entityManager.persist(new Todo("4. 쓰기 지연_2"));
+
+        // persist 직후 INSERT X
+        assertThat(observation.statements()).noneMatch(sql -> sql.toLowerCase().startsWith("insert into todo"));
+
+        // flush
+        entityManager.flush();
+
+        // flush 후 INSERT 2개
+        assertThat(observation.statements()).filteredOn(sql -> sql.toLowerCase().startsWith("insert into todo"))
+                .hasSize(2);
+    }
 }
