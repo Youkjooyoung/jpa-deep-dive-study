@@ -146,3 +146,15 @@ class PersistenceContextTest {
                 .hasSize(2);
     }
 }
+
+// @BeforeEach --> 코드양을 줄일 수 있음.
+// void setUp() {
+// observation = new JpaObservation(entityManagerFactory);
+
+// Todo todo = new Todo("영속성 컨텍스트 실험");
+// entityManager.persist(todo);
+// entityManager.flush();
+// entityManager.clear();
+
+// savedId = todo.getId();
+// }
